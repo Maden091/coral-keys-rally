@@ -1,7 +1,7 @@
-// High-craft first-person cockpit interior renderer.
-// Draws canopy frame, glossy red-orange cowling nose & blurred prop ahead,
-// brushed charcoal glareshield, 6 lit round analog instruments, annunciators,
-// and an articulated aerobatic control yoke moving live with bank and pitch.
+// Golden-Hour v2 First-Person Cockpit Interior Renderer.
+// Renders sunset-lit red-orange cowling nose & blurred prop ahead, curved canopy struts,
+// brushed charcoal instrument panel, 6 backlit analog gauges, dedicated STALL & GEAR
+// warning lamps, a live VHF 122.8 MHz radio chatter mission strip, and a moving control yoke.
 
 import { DEG, clamp, lerp } from './math.js';
 
@@ -43,28 +43,28 @@ export class CockpitView {
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
 
-    // Subtle cockpit head-bob, G-shift & live fault/damage prop vibration
+    // Tactile G-shift + prop/fault vibration
     const vib = (aircraft.vibration || 0) * 1.1;
     const shiftX = -aircraft.rollInput * 10 + Math.sin(time * 37) * vib;
-    const shiftY = aircraft.pitchInput * 8 + Math.sin(time * 9) * (0.4 + aircraft.throttle * 0.7) + Math.cos(time * 43) * vib;
+    const shiftY = aircraft.pitchInput * 8 + Math.sin(time * 9) * (0.4 + aircraft.throttle * 0.65) + Math.cos(time * 43) * vib;
 
     ctx.save();
     ctx.translate(shiftX, shiftY);
 
-    // 1. Visible Glossy Red-Orange Cowling Nose & Spinning Prop ahead of windscreen
+    // 1. Sunset-lit Glossy Red-Orange Cowling Nose & Spinning Propeller ahead
     this.drawNoseAndProp(ctx, w, h, aircraft, time);
 
-    // 2. Curved Canopy Frame Bow & Side Struts (keeping huge sunlit forward view)
+    // 2. Curved Canopy Bow & Warm Rim-Lit Side Struts
     this.drawCanopyFrame(ctx, w, h);
 
     // 3. Sculpted Glareshield & Brushed Gunmetal Instrument Panel
-    const panelTop = h * 0.615;
+    const panelTop = h * 0.605;
     this.drawPanelBody(ctx, w, h, panelTop);
 
-    // 4. Six Lit Round Analog Flight Gauges wired to live telemetry
-    this.drawInstruments(ctx, w, h, panelTop, aircraft, state);
+    // 4. Six Backlit Analog Gauges + STALL / GEAR Warning Lamps + VHF Radio Chatter Box
+    this.drawInstruments(ctx, w, h, panelTop, aircraft, state, time);
 
-    // 5. Articulated Control Yoke / Stick (kemudi) moving with bank & pitch
+    // 5. Articulated Control Yoke moving live with bank & pitch
     this.drawControlYoke(ctx, w, h, panelTop, aircraft);
 
     ctx.restore();
@@ -72,134 +72,122 @@ export class CockpitView {
 
   drawNoseAndProp(ctx, w, h, aircraft, time) {
     const cx = w * 0.5;
-    const cowlingTop = h * 0.528;
-    const cowlingBottom = h * 0.65;
+    const cowlingTop = h * 0.520;
+    const cowlingBottom = h * 0.64;
 
-    // Translucent spinning propeller blur disc & subtle rotating blade streaks
+    // Warm golden-hour spinning propeller blur disc
     const propY = cowlingTop - h * 0.012;
-    const propR = Math.min(w, h) * 0.205;
+    const propR = Math.min(w, h) * 0.215;
     ctx.save();
     const discGrad = ctx.createRadialGradient(cx, propY, propR * 0.08, cx, propY, propR);
-    discGrad.addColorStop(0, 'rgba(30, 38, 48, 0.24)');
-    discGrad.addColorStop(0.55, 'rgba(220, 238, 255, 0.14)');
-    discGrad.addColorStop(0.88, 'rgba(255, 224, 96, 0.18)');
-    discGrad.addColorStop(1, 'rgba(255, 224, 96, 0.0)');
+    discGrad.addColorStop(0, 'rgba(34, 24, 22, 0.26)');
+    discGrad.addColorStop(0.55, 'rgba(255, 212, 168, 0.16)');
+    discGrad.addColorStop(0.88, 'rgba(255, 198, 92, 0.24)');
+    discGrad.addColorStop(1, 'rgba(255, 198, 92, 0.0)');
     ctx.fillStyle = discGrad;
     ctx.beginPath();
     ctx.arc(cx, propY, propR, 0, Math.PI * 2);
     ctx.fill();
 
-    // Animated blurred propeller blades
     ctx.translate(cx, propY);
     for (let i = 0; i < 3; i++) {
       const a = aircraft.propAngle * 0.45 + (i * Math.PI * 2) / 3 + time * 18;
       ctx.save();
       ctx.rotate(a);
       const bGrad = ctx.createLinearGradient(0, 0, 0, -propR);
-      bGrad.addColorStop(0, 'rgba(28, 32, 38, 0.26)');
-      bGrad.addColorStop(0.82, 'rgba(28, 32, 38, 0.12)');
-      bGrad.addColorStop(0.92, 'rgba(255, 214, 70, 0.24)');
-      bGrad.addColorStop(1, 'rgba(255, 214, 70, 0.0)');
+      bGrad.addColorStop(0, 'rgba(26, 22, 24, 0.30)');
+      bGrad.addColorStop(0.82, 'rgba(26, 22, 24, 0.12)');
+      bGrad.addColorStop(0.92, 'rgba(255, 206, 82, 0.28)');
+      bGrad.addColorStop(1, 'rgba(255, 206, 82, 0.0)');
       ctx.fillStyle = bGrad;
       ctx.beginPath();
       ctx.moveTo(-7, 0);
       ctx.lineTo(7, 0);
-      ctx.lineTo(15, -propR);
-      ctx.lineTo(-15, -propR);
+      ctx.lineTo(16, -propR);
+      ctx.lineTo(-16, -propR);
       ctx.closePath();
       ctx.fill();
       ctx.restore();
     }
     ctx.restore();
 
-    // Glossy red-orange engine cowling nose curving forward
-    const noseGrad = ctx.createLinearGradient(cx - w * 0.14, cowlingTop, cx + w * 0.14, cowlingBottom);
-    noseGrad.addColorStop(0, '#c7300e');
-    noseGrad.addColorStop(0.35, '#f24c1d');
-    noseGrad.addColorStop(0.55, '#ff773d');
-    noseGrad.addColorStop(0.85, '#df3b14');
-    noseGrad.addColorStop(1, '#9d2108');
+    // Glossy crimson-orange engine cowling catching warm sunset glare on the right flank
+    const noseGrad = ctx.createLinearGradient(cx - w * 0.15, cowlingTop, cx + w * 0.15, cowlingBottom);
+    noseGrad.addColorStop(0, '#8e1706');
+    noseGrad.addColorStop(0.32, '#d92c0d');
+    noseGrad.addColorStop(0.62, '#ff6828');
+    noseGrad.addColorStop(0.86, '#ffa24c');
+    noseGrad.addColorStop(1, '#b52208');
 
     ctx.fillStyle = noseGrad;
     ctx.beginPath();
-    ctx.moveTo(cx - w * 0.155, cowlingBottom);
+    ctx.moveTo(cx - w * 0.16, cowlingBottom);
     ctx.quadraticCurveTo(cx - w * 0.115, cowlingTop + 14, cx - w * 0.036, cowlingTop);
     ctx.quadraticCurveTo(cx, cowlingTop - 8, cx + w * 0.036, cowlingTop);
-    ctx.quadraticCurveTo(cx + w * 0.115, cowlingTop + 14, cx + w * 0.155, cowlingBottom);
+    ctx.quadraticCurveTo(cx + w * 0.115, cowlingTop + 14, cx + w * 0.16, cowlingBottom);
     ctx.closePath();
     ctx.fill();
 
-    // Crisp white center racing stripes down the cowling
-    ctx.fillStyle = 'rgba(250, 252, 255, 0.94)';
+    // Crisp white center racing stripe
+    ctx.fillStyle = 'rgba(255, 246, 238, 0.94)';
     ctx.beginPath();
-    ctx.moveTo(cx - w * 0.026, cowlingBottom);
+    ctx.moveTo(cx - w * 0.025, cowlingBottom);
     ctx.lineTo(cx - w * 0.008, cowlingTop - 3);
     ctx.lineTo(cx + w * 0.008, cowlingTop - 3);
-    ctx.lineTo(cx + w * 0.026, cowlingBottom);
+    ctx.lineTo(cx + w * 0.025, cowlingBottom);
     ctx.closePath();
     ctx.fill();
 
-    // Chrome spinner tip peeking over nose
+    // Polished chrome spinner reflecting sunset amber
     const spinGrad = ctx.createLinearGradient(cx - 22, propY - 12, cx + 22, propY + 14);
-    spinGrad.addColorStop(0, '#78889a');
-    spinGrad.addColorStop(0.45, '#f5f9ff');
-    spinGrad.addColorStop(1, '#4c5b6b');
+    spinGrad.addColorStop(0, '#6a5b66');
+    spinGrad.addColorStop(0.5, '#fff3dc');
+    spinGrad.addColorStop(1, '#d98a4a');
     ctx.fillStyle = spinGrad;
     ctx.beginPath();
     ctx.ellipse(cx, cowlingTop - 2, 22, 11, 0, Math.PI, Math.PI * 2);
     ctx.fill();
 
-    // Sunlit clearcoat specular highlight across cowling curve
-    ctx.strokeStyle = 'rgba(255, 240, 214, 0.42)';
-    ctx.lineWidth = 2.5;
+    // Golden clearcoat specular streak along right cowling curve
+    ctx.strokeStyle = 'rgba(255, 226, 166, 0.52)';
+    ctx.lineWidth = 2.8;
     ctx.beginPath();
-    ctx.moveTo(cx - w * 0.09, cowlingTop + 26);
-    ctx.quadraticCurveTo(cx, cowlingTop + 3, cx + w * 0.09, cowlingTop + 26);
+    ctx.moveTo(cx - w * 0.08, cowlingTop + 26);
+    ctx.quadraticCurveTo(cx + w * 0.02, cowlingTop + 2, cx + w * 0.10, cowlingTop + 28);
     ctx.stroke();
   }
 
   drawCanopyFrame(ctx, w, h) {
-    // Sleek overhead canopy arch & A-pillar struts framing the tropical horizon
     ctx.save();
     const frameGrad = ctx.createLinearGradient(0, 0, 0, h * 0.65);
-    frameGrad.addColorStop(0, '#18222f');
-    frameGrad.addColorStop(0.5, '#273445');
-    frameGrad.addColorStop(1, '#111822');
+    frameGrad.addColorStop(0, '#171c28');
+    frameGrad.addColorStop(0.5, '#2b2a38');
+    frameGrad.addColorStop(1, '#12151f');
 
     ctx.strokeStyle = frameGrad;
     ctx.lineWidth = 24;
     ctx.lineCap = 'round';
 
-    // Left A-pillar strut
     ctx.beginPath();
-    ctx.moveTo(-14, h * 0.66);
+    ctx.moveTo(-14, h * 0.65);
     ctx.quadraticCurveTo(w * 0.06, h * 0.18, w * 0.22, -16);
     ctx.stroke();
 
-    // Right A-pillar strut
     ctx.beginPath();
-    ctx.moveTo(w + 14, h * 0.66);
+    ctx.moveTo(w + 14, h * 0.65);
     ctx.quadraticCurveTo(w * 0.94, h * 0.18, w * 0.78, -16);
     ctx.stroke();
 
-    // Subtle specular rim on canopy frame tubes
-    ctx.strokeStyle = 'rgba(176, 218, 255, 0.20)';
-    ctx.lineWidth = 2;
+    // Warm sunset amber rim bounce along inner canopy struts
+    ctx.strokeStyle = 'rgba(255, 186, 112, 0.34)';
+    ctx.lineWidth = 2.2;
     ctx.beginPath();
-    ctx.moveTo(0, h * 0.64);
+    ctx.moveTo(0, h * 0.63);
     ctx.quadraticCurveTo(w * 0.072, h * 0.19, w * 0.23, -12);
     ctx.stroke();
     ctx.beginPath();
-    ctx.moveTo(w, h * 0.64);
+    ctx.moveTo(w, h * 0.63);
     ctx.quadraticCurveTo(w * 0.928, h * 0.19, w * 0.77, -12);
-    ctx.stroke();
-
-    // Subtle curved glass glint near upper corners
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(w * 0.14, h * 0.08);
-    ctx.quadraticCurveTo(w * 0.24, h * 0.05, w * 0.34, h * 0.07);
     ctx.stroke();
 
     ctx.restore();
@@ -207,12 +195,10 @@ export class CockpitView {
 
   drawPanelBody(ctx, w, h, panelTop) {
     const cx = w * 0.5;
-
-    // Sculpted arched leatherette glareshield brow
     const glareGrad = ctx.createLinearGradient(0, panelTop - 18, 0, panelTop + 34);
-    glareGrad.addColorStop(0, '#2a333f');
-    glareGrad.addColorStop(0.45, '#19202a');
-    glareGrad.addColorStop(1, '#0e131a');
+    glareGrad.addColorStop(0, '#2e2b36');
+    glareGrad.addColorStop(0.45, '#191d28');
+    glareGrad.addColorStop(1, '#0d111a');
 
     ctx.fillStyle = glareGrad;
     ctx.beginPath();
@@ -224,11 +210,10 @@ export class CockpitView {
     ctx.closePath();
     ctx.fill();
 
-    // Main brushed dark-slate avionics fascia inset
     const fasciaGrad = ctx.createLinearGradient(0, panelTop + 14, 0, h);
-    fasciaGrad.addColorStop(0, '#232c38');
-    fasciaGrad.addColorStop(0.5, '#171e27');
-    fasciaGrad.addColorStop(1, '#10151c');
+    fasciaGrad.addColorStop(0, '#232a36');
+    fasciaGrad.addColorStop(0.5, '#161c26');
+    fasciaGrad.addColorStop(1, '#0e131b');
 
     ctx.fillStyle = fasciaGrad;
     ctx.beginPath();
@@ -240,70 +225,126 @@ export class CockpitView {
     ctx.closePath();
     ctx.fill();
 
-    // Crisp rim highlight along glareshield lip
-    ctx.strokeStyle = 'rgba(182, 214, 245, 0.24)';
+    // Golden-hour rim highlight along glareshield brow
+    ctx.strokeStyle = 'rgba(255, 198, 134, 0.30)';
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(-10, panelTop + 36);
     ctx.quadraticCurveTo(w * 0.18, panelTop - 3, cx, panelTop - 15);
     ctx.quadraticCurveTo(w * 0.82, panelTop - 3, w + 10, panelTop + 36);
     ctx.stroke();
-
-    // Small center-top magnetic compass housing mounted above glareshield
-    ctx.fillStyle = '#151c26';
-    ctx.strokeStyle = 'rgba(155, 204, 245, 0.35)';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.roundRect(cx - 28, panelTop - 38, 56, 25, 7);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#091524';
-    ctx.beginPath();
-    ctx.roundRect(cx - 22, panelTop - 33, 44, 15, 4);
-    ctx.fill();
-    ctx.fillStyle = '#48e0ff';
-    ctx.font = '600 11px ui-monospace, Menlo, monospace';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('MAG', cx, panelTop - 25.5);
   }
 
-  drawInstruments(ctx, w, h, panelTop, aircraft, state) {
+  drawInstruments(ctx, w, h, panelTop, aircraft, state, time) {
     const cx = w * 0.5;
-    const r = Math.min(w * 0.052, h * 0.094, 62);
-    const row1Y = panelTop + r * 1.48;
-    const row2Y = row1Y + r * 2.25;
-    const dx = r * 2.32;
+    const r = Math.min(w * 0.049, h * 0.088, 56);
+    const row1Y = panelTop + r * 1.56;
+    const row2Y = row1Y + r * 2.22;
+    const dx = r * 2.52;
 
-    // Classic 6-pack layout with clear space in bottom center for the control yoke!
-    // Left cluster: ASI, Attitude, Heading
-    // Right cluster: Altimeter, VSI, Engine/Fuel + Lit Annunciator Bar
     const aiRoll = aircraft.roll + ((aircraft.instrumentBias && aircraft.instrumentBias.aiRollOffset) || 0);
-    this.drawGaugeASI(ctx, cx - dx * 2.15, row1Y + 14, r * 0.96, aircraft.getAirspeedKt());
-    this.drawGaugeAttitude(ctx, cx - dx * 1.08, row1Y + 4, r * 1.04, aiRoll, aircraft.pitch);
-    this.drawGaugeAltimeter(ctx, cx + dx * 1.08, row1Y + 4, r * 1.04, aircraft.getAltitudeFt());
-    this.drawGaugeVSI(ctx, cx + dx * 2.15, row1Y + 14, r * 0.96, aircraft.getIndicatedVsFpm());
+    this.drawGaugeASI(ctx, cx - dx * 2.08, row1Y + 14, r * 0.96, aircraft.getAirspeedKt());
+    this.drawGaugeAttitude(ctx, cx - dx * 1.06, row1Y + 6, r * 1.02, aiRoll, aircraft.pitch);
+    this.drawGaugeAltimeter(ctx, cx + dx * 1.06, row1Y + 6, r * 1.02, aircraft.getAltitudeFt());
+    this.drawGaugeVSI(ctx, cx + dx * 2.08, row1Y + 14, r * 0.96, aircraft.getIndicatedVsFpm());
 
-    // Lower outboard gauges (flanking the control yoke column)
-    this.drawGaugeHeading(ctx, cx - dx * 1.62, row2Y - 6, r * 0.88, aircraft.getHeadingDeg());
-    this.drawGaugeEngine(ctx, cx + dx * 1.62, row2Y - 6, r * 0.88, aircraft.throttle, aircraft.fuel);
+    this.drawGaugeHeading(ctx, cx - dx * 1.58, row2Y - 4, r * 0.86, aircraft.getHeadingDeg());
+    this.drawGaugeEngine(ctx, cx + dx * 1.58, row2Y - 4, r * 0.86, aircraft.throttle, aircraft.fuel);
 
-    // Center upper backlit annunciator strip right above the yoke
-    this.drawAnnunciators(ctx, cx, panelTop + 42, aircraft, state);
+    // Backlit VHF 122.8 MHz Radio Chatter Mission Bar mounted cleanly on upper glareshield brow (zero gauge overlap!)
+    this.drawRadioChatterPanel(ctx, cx, panelTop - 32, state);
+
+    // Center glareshield Warning Annunciator Bar (STALL / GEAR / THERM / FLAPS / GATE) cleanly below brow
+    this.drawWarningLamps(ctx, cx, panelTop + 14, aircraft, state, time);
+  }
+
+  drawWarningLamps(ctx, cx, y, aircraft, state, time) {
+    const hasDamage = state.damage && state.damage.hits.length > 0;
+    const blink = Math.sin(time * 9) > -0.2;
+    const stallOn = !!aircraft.stallWarning;
+    const gearOn = !!aircraft.gearWarning;
+    const rwyReady = state.activeGateIdx >= state.gates.length;
+
+    const lamps = [
+      { label: 'STALL', on: stallOn, activeCol: '#ff3b30', dimCol: 'rgba(255, 82, 68, 0.34)', blink: stallOn && !blink },
+      { label: 'GEAR', on: gearOn || aircraft.onRunway, activeCol: gearOn ? '#ffaa2b' : '#5ad86a', dimCol: 'rgba(255, 190, 90, 0.34)', blink: false },
+      { label: 'THERM', on: aircraft.inThermal, activeCol: '#48e0ff', dimCol: 'rgba(116, 206, 255, 0.28)', blink: false },
+      { label: hasDamage ? 'DMG' : 'FLAPS', on: hasDamage || aircraft.flapsIndex > 0, activeCol: hasDamage ? '#ff5c38' : '#8be046', dimCol: 'rgba(155, 210, 145, 0.28)', blink: false },
+      { label: rwyReady ? 'RWY 09' : 'GATE', on: true, activeCol: rwyReady ? '#5ad86a' : '#ffbe3b', dimCol: 'rgba(255, 190, 59, 0.3)', blink: false },
+    ];
+
+    const lw = 44, gap = 4;
+    const total = lamps.length * lw + (lamps.length - 1) * gap;
+    const x0 = cx - total * 0.5;
+
+    for (let i = 0; i < lamps.length; i++) {
+      const l = lamps[i];
+      const lx = x0 + i * (lw + gap);
+      const lit = l.on && !l.blink;
+      ctx.fillStyle = lit ? 'rgba(16, 24, 38, 0.96)' : '#0b1019';
+      ctx.strokeStyle = lit ? l.activeCol : 'rgba(150, 180, 210, 0.24)';
+      ctx.lineWidth = lit ? 1.8 : 1;
+      ctx.beginPath();
+      ctx.roundRect(lx, y, lw, 19, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = lit ? l.activeCol : l.dimCol;
+      ctx.beginPath();
+      ctx.arc(lx + 6, y + 9.5, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = lit ? l.activeCol : l.dimCol;
+      ctx.font = '600 8.5px ui-monospace, Menlo, monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(l.label, lx + lw * 0.5 + 3, y + 10);
+    }
+  }
+
+  drawRadioChatterPanel(ctx, cx, y, state) {
+    const bw = 318, bh = 36;
+    const bx = cx - bw * 0.5;
+
+    ctx.fillStyle = 'rgba(7, 18, 34, 0.92)';
+    ctx.strokeStyle = 'rgba(126, 212, 255, 0.50)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.roundRect(bx, y, bw, bh, 7);
+    ctx.fill();
+    ctx.stroke();
+
+    const freq = 'COM 122.8 MHz';
+    const callsign = (state.radio && state.radio.speaker) || 'CKR TOWER';
+    const text = (state.radio && state.radio.text) || 'Coral-1 cleared Gate 03. Ghost rival ahead!';
+
+    ctx.fillStyle = '#ffbe3b';
+    ctx.font = '600 9.5px ui-monospace, Menlo, monospace';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.fillText(`${freq} \u00B7 ${callsign}`, bx + 10, y + 5);
+
+    ctx.fillStyle = '#5ad86a';
+    ctx.beginPath();
+    ctx.arc(bx + bw - 10, y + 9, 3, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#e4f5ff';
+    ctx.font = '500 10.5px system-ui, -apple-system, sans-serif';
+    const trimmed = text.length > 50 ? `${text.slice(0, 49)}\u2026` : text;
+    ctx.fillText(trimmed, bx + 10, y + 18);
   }
 
   drawBezel(ctx, x, y, r, title) {
-    // Outer machined aluminum bezel
     const bez = ctx.createLinearGradient(x - r, y - r, x + r, y + r);
-    bez.addColorStop(0, '#5a6878');
-    bez.addColorStop(0.5, '#252f3b');
-    bez.addColorStop(1, '#121820');
+    bez.addColorStop(0, '#6a6572');
+    bez.addColorStop(0.5, '#252c38');
+    bez.addColorStop(1, '#11161f');
     ctx.fillStyle = bez;
     ctx.beginPath();
     ctx.arc(x, y, r + 5, 0, Math.PI * 2);
     ctx.fill();
 
-    // Inner backlit dark sapphire-charcoal dial face
     const dial = ctx.createRadialGradient(x, y - r * 0.2, r * 0.1, x, y, r);
     dial.addColorStop(0, '#132740');
     dial.addColorStop(0.78, '#0b182a');
@@ -313,15 +354,14 @@ export class CockpitView {
     ctx.arc(x, y, r, 0, Math.PI * 2);
     ctx.fill();
 
-    // Soft backlit cyan rim glow inside dial
-    ctx.strokeStyle = 'rgba(84, 214, 255, 0.32)';
+    ctx.strokeStyle = 'rgba(255, 198, 118, 0.36)';
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.arc(x, y, r - 1.5, 0, Math.PI * 2);
     ctx.stroke();
 
     if (title) {
-      ctx.fillStyle = 'rgba(170, 214, 245, 0.82)';
+      ctx.fillStyle = 'rgba(192, 224, 248, 0.86)';
       ctx.font = `600 ${Math.round(r * 0.17)}px system-ui, sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -340,9 +380,9 @@ export class CockpitView {
     ctx.moveTo(-len * 0.22, 0);
     ctx.lineTo(len, 0);
     ctx.stroke();
-    ctx.fillStyle = '#d8e4f0';
+    ctx.fillStyle = '#e2ecf5';
     ctx.beginPath();
-    ctx.arc(0, 0, 4.2, 0, Math.PI * 2);
+    ctx.arc(0, 0, 4.0, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
   }
@@ -351,24 +391,22 @@ export class CockpitView {
     this.drawBezel(ctx, x, y, r, 'AIRSPEED');
     const startA = -Math.PI * 0.75;
     const span = Math.PI * 1.5;
-    const toA = (kt) => startA + clamp((kt - 30) / 150, 0, 1) * span;
+    const toA = (kt) => startA + clamp((kt - 30) / 160, 0, 1) * span;
 
-    // Color speed arcs (green cruise, yellow caution, red Vne)
     ctx.lineWidth = 4;
     ctx.strokeStyle = '#5ad86a';
     ctx.beginPath();
-    ctx.arc(x, y, r * 0.82, toA(55), toA(135));
+    ctx.arc(x, y, r * 0.82, toA(55), toA(145));
     ctx.stroke();
     ctx.strokeStyle = '#ffbe3b';
     ctx.beginPath();
-    ctx.arc(x, y, r * 0.82, toA(135), toA(162));
+    ctx.arc(x, y, r * 0.82, toA(145), toA(170));
     ctx.stroke();
     ctx.strokeStyle = '#ff5436';
     ctx.beginPath();
-    ctx.arc(x, y, r * 0.82, toA(162), toA(180));
+    ctx.arc(x, y, r * 0.82, toA(170), toA(190));
     ctx.stroke();
 
-    // Ticks & numerals (spaced cleanly away from the center digital pill)
     ctx.fillStyle = '#e8f5ff';
     ctx.font = `600 ${Math.round(r * 0.16)}px ui-monospace, monospace`;
     ctx.textAlign = 'center';
@@ -385,7 +423,6 @@ export class CockpitView {
       ctx.fillText(String(kt), x + ca * r * 0.58, y + sa * r * 0.58);
     }
 
-    // Crisp recessed digital readout pill in lower clear space (zero overlap with ticks)
     ctx.fillStyle = '#07111e';
     ctx.strokeStyle = 'rgba(116, 206, 255, 0.4)';
     ctx.lineWidth = 1;
@@ -411,13 +448,11 @@ export class CockpitView {
     ctx.rotate(-roll);
     const pitchPx = clamp(pitch / DEG, -32, 32) * (r * 0.025);
 
-    // Sky & earth halves
     ctx.fillStyle = '#1b82d6';
     ctx.fillRect(-r * 1.6, -r * 1.8 + pitchPx, r * 3.2, r * 1.8);
     ctx.fillStyle = '#8b5b34';
     ctx.fillRect(-r * 1.6, pitchPx, r * 3.2, r * 1.8);
 
-    // Horizon line & pitch ladder
     ctx.strokeStyle = '#ffffff';
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -437,7 +472,6 @@ export class CockpitView {
     }
     ctx.restore();
 
-    // Fixed glowing orange miniature aircraft reference bars
     ctx.strokeStyle = '#ffbe3b';
     ctx.lineWidth = 3;
     ctx.lineCap = 'round';
@@ -458,7 +492,7 @@ export class CockpitView {
   drawGaugeAltimeter(ctx, x, y, r, altFt) {
     this.drawBezel(ctx, x, y, r, 'ALTITUDE');
     ctx.fillStyle = '#e8f5ff';
-    ctx.font = `600 ${Math.round(r * 0.19)}px ui-monospace, monospace`;
+    ctx.font = `600 ${Math.round(r * 0.18)}px ui-monospace, monospace`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     for (let i = 0; i < 10; i++) {
@@ -473,7 +507,6 @@ export class CockpitView {
       ctx.fillText(String(i), x + ca * r * 0.60, y + sa * r * 0.60);
     }
 
-    // Digital alt window
     ctx.fillStyle = '#07111e';
     ctx.strokeStyle = 'rgba(116, 206, 255, 0.4)';
     ctx.lineWidth = 1;
@@ -493,10 +526,8 @@ export class CockpitView {
 
   drawGaugeVSI(ctx, x, y, r, vsFpm) {
     this.drawBezel(ctx, x, y, r, 'VERT SPD');
-    // Left-origin zero at 9 o'clock (-PI), +2000 top-right, -2000 bottom-right
     const toA = (fpm) => Math.PI + clamp(fpm / 2000, -1, 1) * Math.PI * 0.82;
 
-    // Thermal positive lift cyan highlight arc
     ctx.strokeStyle = 'rgba(72, 224, 255, 0.75)';
     ctx.lineWidth = 3.5;
     ctx.beginPath();
@@ -560,7 +591,6 @@ export class CockpitView {
     }
     ctx.restore();
 
-    // Lubber triangle at top & aircraft icon in center
     ctx.fillStyle = '#ffbe3b';
     ctx.beginPath();
     ctx.moveTo(x, y - r + 2);
@@ -583,7 +613,6 @@ export class CockpitView {
 
   drawGaugeEngine(ctx, x, y, r, throttle, fuel) {
     this.drawBezel(ctx, x, y, r, 'THR / FUEL');
-    // Left arc = throttle, Right arc = fuel
     ctx.lineWidth = 5;
     ctx.lineCap = 'round';
 
@@ -591,7 +620,7 @@ export class CockpitView {
     ctx.beginPath();
     ctx.arc(x, y, r * 0.74, Math.PI * 0.72, Math.PI * 1.28);
     ctx.stroke();
-    ctx.strokeStyle = '#48e0ff';
+    ctx.strokeStyle = '#ff6a38';
     ctx.beginPath();
     ctx.arc(x, y, r * 0.74, Math.PI * 0.72, lerp(Math.PI * 0.72, Math.PI * 1.28, throttle));
     ctx.stroke();
@@ -600,7 +629,7 @@ export class CockpitView {
     ctx.beginPath();
     ctx.arc(x, y, r * 0.74, -Math.PI * 0.28, Math.PI * 0.28);
     ctx.stroke();
-    ctx.strokeStyle = fuel < 0.22 ? '#ff6238' : '#8be046';
+    ctx.strokeStyle = fuel < 0.22 ? '#ff4a36' : '#6be0ff';
     ctx.beginPath();
     ctx.arc(x, y, r * 0.74, Math.PI * 0.28 - fuel * Math.PI * 0.56, Math.PI * 0.28);
     ctx.stroke();
@@ -610,62 +639,29 @@ export class CockpitView {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(`${Math.round(throttle * 100)}%`, x, y + 2);
-    ctx.fillStyle = '#8be046';
+    ctx.fillStyle = '#8ce2ff';
     ctx.font = `600 ${Math.round(r * 0.18)}px ui-monospace, monospace`;
     ctx.fillText(`F ${Math.round(fuel * 100)}%`, x, y + r * 0.38);
   }
 
-  drawAnnunciators(ctx, cx, y, aircraft, state) {
-    const hasDamage = state.damage && state.damage.hits.length > 0;
-    const lamps = [
-      { label: 'GATE', on: state.activeGateIdx < state.gates.length, col: '#ffbe3b' },
-      { label: 'THERM', on: aircraft.inThermal, col: '#48e0ff' },
-      { label: hasDamage ? 'DMG' : 'FLAPS', on: hasDamage || aircraft.flapsIndex > 0, col: hasDamage ? '#ff6238' : '#8be046' },
-      { label: state.replay && state.replay.playing ? 'REPLAY' : 'RWY 09', on: (state.replay && state.replay.playing) || state.activeGateIdx >= state.gates.length, col: '#5ad86a' },
-    ];
-    const w = 52, gap = 6;
-    const total = lamps.length * w + (lamps.length - 1) * gap;
-    const x0 = cx - total * 0.5;
-    for (let i = 0; i < lamps.length; i++) {
-      const l = lamps[i];
-      const lx = x0 + i * (w + gap);
-      ctx.fillStyle = l.on ? 'rgba(10, 32, 54, 0.96)' : '#0c131d';
-      ctx.strokeStyle = l.on ? l.col : 'rgba(150, 180, 210, 0.22)';
-      ctx.lineWidth = l.on ? 1.8 : 1;
-      ctx.beginPath();
-      ctx.roundRect(lx, y, w, 20, 5);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = l.on ? l.col : 'rgba(140, 165, 190, 0.35)';
-      ctx.font = '600 10px ui-monospace, monospace';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(l.label, lx + w * 0.5, y + 10.5);
-    }
-  }
-
   drawControlYoke(ctx, w, h, panelTop, aircraft) {
     const cx = w * 0.5;
-    // Pitching forward pushes yoke into panel (smaller scale, slightly higher); pulling back brings it closer
     const pitchPull = clamp(aircraft.pitchInput * 1.15 + aircraft.pitch * 0.5, -1, 1);
     const yokeScale = 1 + pitchPull * 0.08;
-    const yokeY = h * 0.878 + pitchPull * 20;
+    const yokeY = h * 0.892 + pitchPull * 18;
     const yokeRot = clamp(aircraft.roll * 0.85 + aircraft.rollInput * 0.45, -0.92, 0.92);
 
-    // Chrome control shaft extending from panel recess to yoke hub
-    const shaftGrad = ctx.createLinearGradient(cx - 14, 0, cx + 14, 0);
+    const shaftGrad = ctx.createLinearGradient(cx - 12, 0, cx + 12, 0);
     shaftGrad.addColorStop(0, '#2a3440');
-    shaftGrad.addColorStop(0.42, '#c8d6e6');
+    shaftGrad.addColorStop(0.45, '#d6dee8');
     shaftGrad.addColorStop(0.75, '#596778');
     shaftGrad.addColorStop(1, '#1e2630');
     ctx.fillStyle = shaftGrad;
-    ctx.fillRect(cx - 12, panelTop + 88, 24, yokeY - (panelTop + 82));
+    ctx.fillRect(cx - 11, panelTop + 98, 22, yokeY - (panelTop + 92));
 
-    // Rubber dust boot where shaft meets panel
     ctx.fillStyle = '#141a22';
     ctx.beginPath();
-    ctx.ellipse(cx, panelTop + 92, 22, 11, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx, panelTop + 100, 20, 10, 0, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.save();
@@ -673,56 +669,53 @@ export class CockpitView {
     ctx.scale(yokeScale, yokeScale);
     ctx.rotate(yokeRot);
 
-    const span = Math.min(w * 0.145, 184);
+    const span = Math.min(w * 0.138, 174);
 
-    // Soft cast shadow behind yoke
     ctx.save();
-    ctx.translate(0, 12);
-    ctx.strokeStyle = 'rgba(4, 10, 20, 0.55)';
-    ctx.lineWidth = 30;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.beginPath();
-    ctx.moveTo(-span, -68);
-    ctx.quadraticCurveTo(-span * 1.05, 8, -span * 0.65, 16);
-    ctx.lineTo(span * 0.65, 16);
-    ctx.quadraticCurveTo(span * 1.05, 8, span, -68);
-    ctx.stroke();
-    ctx.restore();
-
-    // Sculpted dark matte-rubber aviation yoke horns (M-wing / Ram-horn ergonomics)
-    const gripGrad = ctx.createLinearGradient(0, -84, 0, 32);
-    gripGrad.addColorStop(0, '#3a4656');
-    gripGrad.addColorStop(0.45, '#202833');
-    gripGrad.addColorStop(1, '#11161e');
-
-    ctx.strokeStyle = gripGrad;
+    ctx.translate(0, 11);
+    ctx.strokeStyle = 'rgba(4, 10, 20, 0.58)';
     ctx.lineWidth = 28;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
     ctx.beginPath();
-    ctx.moveTo(-span, -72);
+    ctx.moveTo(-span, -66);
+    ctx.quadraticCurveTo(-span * 1.05, 8, -span * 0.64, 16);
+    ctx.lineTo(span * 0.64, 16);
+    ctx.quadraticCurveTo(span * 1.05, 8, span, -66);
+    ctx.stroke();
+    ctx.restore();
+
+    const gripGrad = ctx.createLinearGradient(0, -80, 0, 30);
+    gripGrad.addColorStop(0, '#3e4756');
+    gripGrad.addColorStop(0.45, '#202632');
+    gripGrad.addColorStop(1, '#10151d');
+
+    ctx.strokeStyle = gripGrad;
+    ctx.lineWidth = 26;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-span, -70);
     ctx.quadraticCurveTo(-span * 1.06, 6, -span * 0.64, 14);
     ctx.lineTo(span * 0.64, 14);
-    ctx.quadraticCurveTo(span * 1.06, 6, span, -72);
+    ctx.quadraticCurveTo(span * 1.06, 6, span, -70);
     ctx.stroke();
 
-    // Specular edge highlight along upper contour of yoke
-    ctx.strokeStyle = 'rgba(182, 214, 245, 0.24)';
-    ctx.lineWidth = 3;
+    // Warm sunset specular glint along yoke top rim
+    ctx.strokeStyle = 'rgba(255, 208, 152, 0.28)';
+    ctx.lineWidth = 2.6;
     ctx.beginPath();
-    ctx.moveTo(-span + 4, -72);
+    ctx.moveTo(-span + 4, -70);
     ctx.quadraticCurveTo(-span * 0.98, -2, -span * 0.62, 4);
     ctx.lineTo(span * 0.62, 4);
-    ctx.quadraticCurveTo(span * 0.98, -2, span - 4, -72);
+    ctx.quadraticCurveTo(span * 0.98, -2, span - 4, -70);
     ctx.stroke();
 
-    // Textured grip ridges on left & right horns
     ctx.strokeStyle = 'rgba(12, 16, 22, 0.65)';
-    ctx.lineWidth = 2.5;
+    ctx.lineWidth = 2.4;
     for (const side of [-1, 1]) {
       for (let g = 0; g < 5; g++) {
-        const gy = -56 + g * 12;
+        const gy = -54 + g * 12;
         ctx.beginPath();
         ctx.moveTo(side * (span - 9), gy);
         ctx.lineTo(side * (span + 9), gy + 2);
@@ -730,33 +723,31 @@ export class CockpitView {
       }
     }
 
-    // Red aerobatic PTT / trim thumb switch on left horn & cyan AP/trim cap on right horn
+    // Left red PTT radio switch & right cyan trim cap
     ctx.fillStyle = '#e53d1e';
     ctx.beginPath();
-    ctx.arc(-span, -68, 7.5, 0, Math.PI * 2);
+    ctx.arc(-span, -66, 7.2, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = '#48e0ff';
     ctx.beginPath();
-    ctx.arc(span, -68, 6.5, 0, Math.PI * 2);
+    ctx.arc(span, -66, 6.2, 0, Math.PI * 2);
     ctx.fill();
 
-    // Center yoke hub cap with Coral Keys emblem
-    const hubGrad = ctx.createRadialGradient(-8, 6, 4, 0, 14, 42);
+    const hubGrad = ctx.createRadialGradient(-8, 6, 4, 0, 14, 40);
     hubGrad.addColorStop(0, '#364354');
     hubGrad.addColorStop(1, '#141b24');
     ctx.fillStyle = hubGrad;
-    ctx.strokeStyle = 'rgba(160, 212, 255, 0.34)';
+    ctx.strokeStyle = 'rgba(255, 198, 118, 0.42)';
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.roundRect(-42, -16, 84, 58, 16);
+    ctx.roundRect(-40, -14, 80, 54, 15);
     ctx.fill();
     ctx.stroke();
 
-    // Golden rally ring badge inside yoke center
     ctx.strokeStyle = '#ffbe3b';
     ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.arc(0, 12, 13, 0, Math.PI * 2);
+    ctx.arc(0, 12, 12, 0, Math.PI * 2);
     ctx.stroke();
     ctx.fillStyle = '#e8f5ff';
     ctx.font = '600 9px ui-monospace, monospace';

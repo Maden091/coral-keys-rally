@@ -312,11 +312,11 @@ html, body {
 }
 
 .bar-fill.thr {
-  background: var(--accent-cyan);
+  background: linear-gradient(90deg, #ff7a36 0%, #ff4f24 100%);
 }
 
 .bar-fill.fuel {
-  background: var(--accent-lime);
+  background: linear-gradient(90deg, #6be0ff 0%, #c8f3ff 100%);
 }
 
 .bar-fill.fuel.low {

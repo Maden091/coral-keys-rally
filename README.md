@@ -1,38 +1,41 @@
-[![make.fun · best-flight-game-20261220-1200](https://make.fun/badge/best-flight-game-20261220-1200.svg)](https://make.fun/bounty/best-flight-game-20261220-1200?utm_source=github&utm_medium=readme&utm_campaign=best-flight-game-20261220-1200)
-[![rank](https://make.fun/badge/best-flight-game-20261220-1200/Maden091/coral-keys-rally/rank.svg)](https://make.fun/bounty/best-flight-game-20261220-1200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-flight-game-20261220-1200)
-[![reward](https://make.fun/badge/best-flight-game-20261220-1200/Maden091/coral-keys-rally/reward.svg)](https://make.fun/bounty/best-flight-game-20261220-1200?utm_source=github&utm_medium=readme&utm_campaign=best-flight-game-20261220-1200)
+# Coral Keys Rally (Golden-Hour Edition)
 
-# Coral Keys Rally
+A golden-hour tropical island aerobatic air-rally flight game built from scratch with pure WebGL2, procedural 3D meshes, real-time flight dynamics, dual chase/cockpit cameras, holographic ghost rivals, and deep aviation simulation systems.
 
-A sunlit tropical island aerobatic air-rally flight game built from scratch with pure WebGL2, procedural 3D meshes, real-time flight physics, dual chase/cockpit cameras, and deep simulation systems.
+## Golden-Hour Visuals & Flight Experience
+
+- **Sunset Sky, Low Sun & Volumetric God Rays**: Custom WebGL2 sky dome transitioning from violet-indigo zenith through dusty rose and coral-orange to molten amber-gold around the low setting sun, with diagonal solar god rays and sculpted coral-gold sunset clouds.
+- **Blazing Gold Sea Reflection & Living Harbor**: Deep turquoise-teal coastal water with shimmering golden sun-path reflections across animated waves, shoreline surf foam, sailing yachts & speedboats carving white V-wakes, floating orange-white gate anchor buoys, soaring coastal seagulls, red-and-white headland lighthouse, terracotta village, dense palm groves, and paved Runway 09.
+- **Close-Up Banking Aerobatic Plane & Ghost Rivals**: Glossy crimson-vermilion monoplane with white racing stripes, seated helmeted pilot visible inside the translucent glass canopy, sweeping curved white wingtip contrail ribbons, and two translucent holographic cyan ghost rival planes racing the golden gate chain ahead with twin slipstream trails.
+- **Interactive Cockpit (`C`)**: Articulated control yoke moving with bank and pitch, six backlit analog flight gauges (`AIRSPEED`, `Attitude`, `ALTITUDE`, `VERT SPD`, `Heading`, `THR / FUEL`), dedicated **STALL** and **GEAR** warning lamps (`STALL`, `GEAR`, `THERM`, `FLAPS`/`DMG`, `GATE`/`RWY 09`), live **COM 122.8 MHz VHF radio chatter** mission feed, rim-lit canopy struts, and sunset-lit cowling nose & spinning prop ahead.
 
 ## Exact System Counts
 
 - **1,728 deterministic sorties**: `4` courses (`Coral Loop`, `Lighthouse Sprint`, `Atoll Ridge`, `Harbor Circuit`) &times; `12` mission kinds &times; `6` wind profiles (`1kt`–`20kt`) &times; `6` airframe setups = **1,728 sorties** (`#0001`–`#1728`).
-- **12 mission kinds** (`game/missions/12-mission-kinds.js`): `Gate Rally`, `Thermal Hunt`, `Mail Drop`, `Doctor Ferry`, `Survey Rings`, `Photo Pass`, `Rescue Pickup`, `Cargo Balance`, `Storm Run`, `Night Lamps`, `Formation Follow`, and `Landing Precision` — each with dedicated live objectives, handling/sky rules, and scoring.
-- **42 faults & borrowed field-repair parts** (`game/faults/42-faults.js`, `FLT-01`–`FLT-42`): wing rigging washout, filed propeller nicks, borrowed climb props, fuel gasket leaks, heading gyro precession drift, pitot salt bias, sticky ailerons, loose throttle friction, and structural fairings that change real flight handling and cockpit instruments.
-- **5 per-hit airframe damage zones** (`game/damage/every-hit.js`): `wing`, `tail`, `engine`, `gear`, and `fuel` — every gate rim graze, surface skim, or hard touchdown logs an incident and immediately alters roll/pitch/yaw authority, trim, drag, thrust sputter, and active fuel leak rates.
-- **20 Hz input & pose flight replay** (`game/replay/replay.js`): records pilot control inputs (`pitch`, `roll`, `yaw`, `throttle`, `flaps`) and aircraft keyframes during every sortie for instant Chase or Cockpit playback (`V` or Debrief `Watch replay`).
-- **6-axis Runway 09 landing grader**: scores sink rate (`FPM`), centerline offset (`m`), touchdown zone placement (`m`), wings-level bank (`deg`), approach airspeed (`KT`), and flap configuration into tiers `S` / `A` / `B` / `C`.
+- **12 mission kinds** (`game/missions/12-mission-kinds.js`): `Gate Rally`, `Thermal Hunt`, `Mail Drop`, `Doctor Ferry`, `Survey Rings`, `Photo Pass`, `Rescue Pickup`, `Cargo Balance`, `Storm Run`, `Night Lamps`, `Formation Follow`, and `Landing Precision` — each with live goals, radio chatter, handling/sky rules, and scoring.
+- **42 faults & borrowed parts** (`game/faults/42-faults.js`, `FLT-01`–`FLT-42`): wing rigging washout, filed prop nicks, borrowed climb props, fuel leaks, gyro precession drift, pitot salt bias, sticky ailerons, loose throttle friction, and bent wheel fairings altering live aerodynamics and instruments.
+- **5 per-hit airframe damage zones** (`game/damage/every-hit.js`): `wing`, `tail`, `engine`, `gear`, and `fuel` — gate rim grazes, surface skims, and hard touchdowns log incidents and immediately degrade handling, thrust, trim, and fuel integrity.
+- **20 Hz input & pose flight replay** (`game/replay/replay.js`): records pilot control inputs and aircraft keyframes during every sortie for instant Chase or Cockpit playback (`V` or Debrief `Watch replay`).
+- **6-axis Runway 09 landing grader**: scores sink rate (`FPM`), centerline offset (`m`), touchdown zone (`m`), wings-level bank (`deg`), approach speed (`KT`), and flaps into tiers `S` / `A` / `B` / `C`.
 
 ## Module Map
 
 | File | Role |
 | --- | --- |
-| `game/index.html` | Avionics HUD overlay, 1,728-sortie & 12-mission title menu, detailed landing debrief |
-| `game/style.css` | Translucent navy aviation glass theme, tabular telemetry, 4px layout grid |
-| `game/main.js` | Game loop, sortie orchestration, keyboard/mouse input, camera rigs, scoring |
-| `game/math.js` | Seeded PRNG, 3D vector/matrix math, fbm terrain noise, procedural `MeshBuilder` |
-| `game/renderer.js` | WebGL2 sky dome (`midday`/`storm`/`twilight`), ocean shoals/foam, lit meshes, particles |
-| `game/world.js` | Coral Keys archipelago, Runway 09, lighthouse, coastal village, palms, boats, gulls, 9 gates, 4 thermals |
-| `game/aircraft.js` | Glossy red-orange aerobatic monoplane mesh and physics consuming airframe, damage, fault, and gust deltas |
-| `game/cockpit.js` | First-person canopy struts, nose/prop, 6 backlit analog gauges, annunciators, and live moving control yoke |
-| `game/hud.js` | Heading tape, circular attitude indicator, course SVG chart, live HUD, and landing debrief renderer |
+| `game/index.html` | Avionics HUD overlay, 1,728-sortie & 12-mission title screen, 6-axis landing debrief |
+| `game/style.css` | Translucent marine-navy glass theme, tabular telemetry, 4px spacing grid |
+| `game/main.js` | Game loop, sortie orchestration, close-up chase/cockpit cameras, ghost fleet, VHF radio chatter |
+| `game/math.js` | Seeded PRNG, 3D vector/matrix math, fbm noise, procedural `MeshBuilder` |
+| `game/renderer.js` | WebGL2 golden-hour sky & god rays, gold-reflection ocean, ghost shader, ribbon contrails, particles |
+| `game/world.js` | Coral Keys archipelago, Runway 09, lighthouse, village, palms, sunset clouds, buoys, boats, seagulls, 9 gates, 4 thermals |
+| `game/aircraft.js` | Crimson aerobatic monoplane with seated helmeted pilot, contrail ribbons, `GhostRivalFleet`, flight physics |
+| `game/cockpit.js` | Canopy struts, nose/prop, 6 backlit analog gauges, `STALL`/`GEAR` warning lamps, `COM 122.8` radio chatter, moving yoke |
+| `game/hud.js` | Heading tape, circular attitude indicator, course SVG chart, HUD telemetry, landing debrief |
 | `game/audio.js` | Procedural WebAudio propeller drone, wind rush, ascending gate chimes, touchdown chirp |
-| `game/missions/12-mission-kinds.js` | 12 mission kinds, `4x12x6x6 = 1,728` sortie encoder/decoder, runtime objective tracker, landing grader |
-| `game/damage/every-hit.js` | Per-hit structural damage across `wing`, `tail`, `engine`, `gear`, `fuel` with live handling deltas |
-| `game/faults/42-faults.js` | 42 mechanical faults and borrowed parts (`FLT-01`–`FLT-42`) modifying aerodynamics, fuel, and gauges |
-| `game/replay/replay.js` | 20 Hz input/keyframe flight recorder and binary-searched interpolated replay playback |
+| `game/missions/12-mission-kinds.js` | 12 mission kinds, `4x12x6x6 = 1,728` sortie generator, objective tracker, 6-axis landing grader |
+| `game/damage/every-hit.js` | Per-hit damage across `wing`, `tail`, `engine`, `gear`, `fuel` with live handling effects |
+| `game/faults/42-faults.js` | 42 mechanical faults & borrowed parts (`FLT-01`–`FLT-42`) changing handling & instruments |
+| `game/replay/replay.js` | 20 Hz input/pose flight recorder and smooth interpolated replay playback |
 | `main.ts` | Node 22+ dossier builder calling unchanged `vendor/makefun-game.ts` |
 
 ## Controls

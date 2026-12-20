@@ -1,5 +1,7 @@
-// Avionics HUD renderer, scrolling heading tape, circular attitude indicator,
-// course chart SVG builder, and landing debrief presentation.
+// Golden-Hour v2 Avionics HUD Controller.
+// Renders translucent marine-navy corner telemetry cards, scrolling compass heading tape,
+// circular attitude indicator, 12-mission & 1,728-sortie title menu, course chart SVG,
+// and detailed 6-axis Runway 09 landing debrief.
 
 import { DEG, clamp, projectToScreen } from './math.js';
 import { ROUTES, RUNWAY } from './world.js';
@@ -59,7 +61,7 @@ export class HudController {
     if (activeFaults.length === 0) {
       this.faultsLineEl.textContent = `Field check (${faultPoolCount} faults): Clean airframe`;
     } else {
-      const list = activeFaults.map((f) => `${f.id} ${f.name}`).join(' · ');
+      const list = activeFaults.map((f) => `${f.id} ${f.name}`).join(' \u00B7 ');
       this.faultsLineEl.textContent = `Field check (${faultPoolCount} faults): ${list}`;
     }
 
@@ -85,8 +87,6 @@ export class HudController {
 
   setCameraMode(camMode) {
     this.camBtn.textContent = camMode === 'cockpit' ? 'COCKPIT' : 'CHASE';
-    // Hide the floating circular HUD attitude widget in cockpit mode so the
-    // cockpit's own 6-pack gauges and animated control yoke stay unobstructed.
     this.attitudeWrap.style.display = camMode === 'cockpit' ? 'none' : 'flex';
   }
 
@@ -102,9 +102,8 @@ export class HudController {
     const route = ROUTES[routeId] || ROUTES.rally;
     this.routeMapDist.textContent = `${route.distNm} \u00B7 RWY 09`;
 
-    // Project world XZ (-260..340, -370..130) into 380x96 SVG viewBox
-    const px = (x) => ((x + 260) / 620) * 350 + 15;
-    const py = (z) => ((z + 370) / 510) * 78 + 9;
+    const px = (x) => ((x + 260) / 660) * 350 + 15;
+    const py = (z) => ((z + 340) / 480) * 78 + 9;
 
     const pts = route.gates.map((g) => [px(g.pos[0]), py(g.pos[2])]);
     const rwStart = [px(RUNWAY.start[0]), py(RUNWAY.start[2])];
@@ -125,14 +124,14 @@ export class HudController {
       .join('');
 
     this.routeMapSvg.innerHTML = `
-      <ellipse cx="265" cy="52" rx="88" ry="34" fill="rgba(46,138,60,0.22)" stroke="rgba(95,184,68,0.35)" stroke-width="1"/>
-      <ellipse cx="64" cy="48" rx="46" ry="22" fill="rgba(46,138,60,0.20)" stroke="rgba(95,184,68,0.32)" stroke-width="1"/>
+      <ellipse cx="272" cy="54" rx="88" ry="34" fill="rgba(46,138,60,0.22)" stroke="rgba(255,180,92,0.35)" stroke-width="1"/>
+      <ellipse cx="64" cy="48" rx="46" ry="22" fill="rgba(46,138,60,0.20)" stroke="rgba(255,180,92,0.30)" stroke-width="1"/>
       ${thermalCircles}
-      <polyline points="${polyPoints}" fill="none" stroke="#ffbe3b" stroke-width="1.6" stroke-dasharray="4 3" opacity="0.85"/>
+      <polyline points="${polyPoints}" fill="none" stroke="#ffbe3b" stroke-width="1.6" stroke-dasharray="4 3" opacity="0.88"/>
       <line x1="${lastPt[0].toFixed(1)}" y1="${lastPt[1].toFixed(1)}" x2="${rwStart[0].toFixed(1)}" y2="${rwStart[1].toFixed(1)}" stroke="#48e0ff" stroke-width="1.6" stroke-dasharray="3 3"/>
       <line x1="${rwStart[0].toFixed(1)}" y1="${rwStart[1].toFixed(1)}" x2="${rwEnd[0].toFixed(1)}" y2="${rwEnd[1].toFixed(1)}" stroke="#f4f9ff" stroke-width="4" stroke-linecap="round"/>
       ${gateDots}
-      <circle cx="${px(132).toFixed(1)}" cy="${py(-66).toFixed(1)}" r="3.2" fill="#ff6238"/>
+      <circle cx="${px(108).toFixed(1)}" cy="${py(-44).toFixed(1)}" r="3.4" fill="#ff6238"/>
     `;
   }
 
@@ -208,13 +207,12 @@ export class HudController {
     const h = this.hdgCanvas.height;
     ctx.clearRect(0, 0, w, h);
 
-    // Subtle translucent tape backing fading out cleanly at edges
     const bgGrad = ctx.createLinearGradient(0, 0, w, 0);
-    bgGrad.addColorStop(0, 'rgba(9, 30, 58, 0)');
-    bgGrad.addColorStop(0.16, 'rgba(9, 30, 58, 0.56)');
-    bgGrad.addColorStop(0.5, 'rgba(9, 30, 58, 0.72)');
-    bgGrad.addColorStop(0.84, 'rgba(9, 30, 58, 0.56)');
-    bgGrad.addColorStop(1, 'rgba(9, 30, 58, 0)');
+    bgGrad.addColorStop(0, 'rgba(11, 30, 56, 0)');
+    bgGrad.addColorStop(0.16, 'rgba(11, 30, 56, 0.58)');
+    bgGrad.addColorStop(0.5, 'rgba(11, 30, 56, 0.76)');
+    bgGrad.addColorStop(0.84, 'rgba(11, 30, 56, 0.58)');
+    bgGrad.addColorStop(1, 'rgba(11, 30, 56, 0)');
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 14, w, 52);
 
@@ -232,13 +230,12 @@ export class HudController {
       if (x < 30 || x > w - 30) continue;
 
       const edgeAlpha = clamp(1 - Math.abs(x - cx) / (w * 0.48), 0, 1);
-      // Keep clean breathing room behind center HDG pill
       if (Math.abs(x - cx) < 76) continue;
 
       const normDeg = ((degRaw % 360) + 360) % 360;
       const isMajor = normDeg % 10 === 0;
 
-      ctx.strokeStyle = `rgba(216, 238, 255, ${(isMajor ? 0.85 : 0.42) * edgeAlpha})`;
+      ctx.strokeStyle = `rgba(225, 240, 255, ${(isMajor ? 0.85 : 0.42) * edgeAlpha})`;
       ctx.lineWidth = isMajor ? 2 : 1.4;
       ctx.beginPath();
       ctx.moveTo(x, 58);
@@ -247,16 +244,15 @@ export class HudController {
 
       if (isMajor) {
         const label = cardinals[normDeg] || String(normDeg).padStart(2, '0');
-        ctx.fillStyle = `rgba(244, 249, 255, ${0.92 * edgeAlpha})`;
+        ctx.fillStyle = `rgba(248, 251, 255, ${0.94 * edgeAlpha})`;
         ctx.font = '600 22px ui-monospace, Menlo, monospace';
         ctx.fillText(label, x, 34);
       }
     }
 
-    // Center crisp HDG readout pill
     const boxW = 148, boxH = 48;
-    ctx.fillStyle = 'rgba(8, 28, 56, 0.94)';
-    ctx.strokeStyle = 'rgba(126, 212, 255, 0.72)';
+    ctx.fillStyle = 'rgba(10, 32, 62, 0.94)';
+    ctx.strokeStyle = 'rgba(126, 212, 255, 0.78)';
     ctx.lineWidth = 2.4;
     ctx.beginPath();
     ctx.roundRect(cx - boxW * 0.5, 16, boxW, boxH, 10);
@@ -284,21 +280,18 @@ export class HudController {
     ctx.rotate(-roll);
     const pitchPx = clamp(pitch / DEG, -35, 35) * 3.1;
 
-    // Sky hemisphere
     const skyG = ctx.createLinearGradient(0, -r, 0, pitchPx);
-    skyG.addColorStop(0, '#0c5cb8');
-    skyG.addColorStop(1, '#2ca3eb');
+    skyG.addColorStop(0, '#0f56a6');
+    skyG.addColorStop(1, '#319ce0');
     ctx.fillStyle = skyG;
     ctx.fillRect(-r * 1.6, -r * 1.8 + pitchPx, r * 3.2, r * 1.8);
 
-    // Earth hemisphere
     const earthG = ctx.createLinearGradient(0, pitchPx, 0, r * 1.4);
-    earthG.addColorStop(0, '#96683f');
-    earthG.addColorStop(1, '#58391e');
+    earthG.addColorStop(0, '#8f6038');
+    earthG.addColorStop(1, '#54351c');
     ctx.fillStyle = earthG;
     ctx.fillRect(-r * 1.6, pitchPx, r * 3.2, r * 1.8);
 
-    // Horizon line
     ctx.strokeStyle = '#ffffff';
     ctx.lineWidth = 3;
     ctx.beginPath();
@@ -306,7 +299,6 @@ export class HudController {
     ctx.lineTo(r * 1.5, pitchPx);
     ctx.stroke();
 
-    // Pitch ladder rungs
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
     ctx.lineWidth = 2.4;
     for (let deg = -20; deg <= 20; deg += 10) {
@@ -320,7 +312,6 @@ export class HudController {
     }
     ctx.restore();
 
-    // Top roll scale ticks
     ctx.strokeStyle = 'rgba(235, 246, 255, 0.82)';
     ctx.lineWidth = 2.4;
     for (const deg of [-45, -30, -20, -10, 0, 10, 20, 30, 45]) {
@@ -332,14 +323,12 @@ export class HudController {
       ctx.stroke();
     }
 
-    // Cyan moving bank index triangle
     const rollA = (-90 - clamp(roll / DEG, -50, 50)) * DEG;
     ctx.fillStyle = '#48e0ff';
     ctx.beginPath();
     ctx.arc(cx + Math.cos(rollA) * (r - 18), cy + Math.sin(rollA) * (r - 18), 5.5, 0, Math.PI * 2);
     ctx.fill();
 
-    // Fixed yellow-orange miniature aircraft silhouette in center
     ctx.strokeStyle = '#ffbe3b';
     ctx.lineWidth = 5;
     ctx.lineCap = 'round';

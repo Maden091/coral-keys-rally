@@ -47,7 +47,7 @@ const dossierPath = join(OUTPUT_DIR, 'dossier.json');
 writeFileSync(dossierPath, dossierBytes);
 
 const shots = summarizeScreenshots(outShotsDir);
-console.log(`Coral Keys Rally dossier built at ${dossierPath}`);
+console.log(`Coral Keys Rally v2 (Golden-Hour) dossier built at ${dossierPath}`);
 console.log(`Game tree: ${tree.files.length} files, ${tree.totalBytes} bytes`);
 console.log(`Screenshots (${shots.length}): ${shots.join(', ')}`);
 console.log(`Dossier size: ${dossierBytes.byteLength} bytes`);
